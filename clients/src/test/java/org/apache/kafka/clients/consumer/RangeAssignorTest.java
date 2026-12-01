@@ -79,10 +79,19 @@ public class RangeAssignorTest {
         assertTrue(assignment.get(consumer1).isEmpty());
     }
 
+<<<<<<< HEAD
     @Test
     public void testOneConsumerOneTopic() {
         Map<String, Integer> partitionsPerTopic = new HashMap<>();
         partitionsPerTopic.put(topic1, 3);
+=======
+    @ParameterizedTest(name = "{displayName}.rackConfig = {0}")
+    @EnumSource(RackConfig.class)
+    public void testOneConsumerOneTopic(RackConfig rackConfig) {
+        initializeRacks(rackConfig);
+        Map<String, List<PartitionInfo>> partitionsPerTopic = new HashMap<>();
+        partitionsPerTopic.put(topic1, partitionInfos(topic1, 3));
+>>>>>>> 48ff6a6b53 (MINOR Fix a few test names (#17788))
 
         Map<String, List<TopicPartition>> assignment = assignor.assign(partitionsPerTopic,
                 Collections.singletonMap(consumer1, new Subscription(topics(topic1))));
