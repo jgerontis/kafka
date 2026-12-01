@@ -79,6 +79,7 @@ public class RemoteLogMetadataCacheTest {
         });
     }
 
+<<<<<<< HEAD
     private RemoteLogSegmentMetadata createSegmentUpdateWithState(RemoteLogMetadataCache cache,
                                                                   Map<Integer, Long> segmentLeaderEpochs,
                                                                   long startOffset,
@@ -88,6 +89,42 @@ public class RemoteLogMetadataCacheTest {
         RemoteLogSegmentId segmentId = new RemoteLogSegmentId(TP0, Uuid.randomUuid());
         RemoteLogSegmentMetadata segmentMetadata = new RemoteLogSegmentMetadata(segmentId, startOffset, endOffset, -1L,
                                                                                 BROKER_ID_0, time.milliseconds(), SEG_SIZE, segmentLeaderEpochs);
+=======
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void testCacheUpdateMetadataOnInvalidArgs(boolean isInitialized) {
+        if (isInitialized) {
+            cache.markInitialized();
+        }
+        assertThrows(NullPointerException.class, () -> cache.updateRemoteLogSegmentMetadata(null));
+        for (RemoteLogSegmentState state : RemoteLogSegmentState.values()) {
+            if (state != RemoteLogSegmentState.COPY_SEGMENT_STARTED) {
+                RemoteLogSegmentId segmentId = new RemoteLogSegmentId(tpId0, Uuid.randomUuid());
+                RemoteLogSegmentMetadataUpdate updatedMetadata = new RemoteLogSegmentMetadataUpdate(
+                        segmentId, time.milliseconds(), Optional.empty(), state, brokerId1);
+                try {
+                    cache.updateRemoteLogSegmentMetadata(updatedMetadata);
+                    if (isInitialized) {
+                        fail("Should throw RemoteResourceNotFoundException when cache is initialized");
+                    }
+                } catch (RemoteResourceNotFoundException ex) {
+                    if (!isInitialized) {
+                        fail("Should not throw RemoteResourceNotFoundException when cache is not initialized");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void testDropEventOnInvalidStateTransition() throws RemoteResourceNotFoundException {
+        cache.markInitialized();
+        int leaderEpoch = 5;
+        long offset = 10L;
+        RemoteLogSegmentId segmentId = new RemoteLogSegmentId(tpId0, Uuid.randomUuid());
+        RemoteLogSegmentMetadata segmentMetadata = new RemoteLogSegmentMetadata(segmentId, offset, 100L,
+                -1L, brokerId0, time.milliseconds(), segmentSize, Collections.singletonMap(leaderEpoch, offset));
+>>>>>>> 48ff6a6b53 (MINOR Fix a few test names (#17788))
         cache.addCopyInProgressSegment(segmentMetadata);
 
         RemoteLogSegmentMetadataUpdate segMetadataUpdate = new RemoteLogSegmentMetadataUpdate(segmentId,
