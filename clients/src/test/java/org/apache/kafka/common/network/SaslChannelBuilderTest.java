@@ -18,6 +18,7 @@ package org.apache.kafka.common.network;
 
 import org.apache.kafka.common.KafkaException;
 import org.apache.kafka.common.config.ConfigDef;
+import org.apache.kafka.common.config.ConfigException;
 import org.apache.kafka.common.config.SaslConfigs;
 import org.apache.kafka.common.config.SslConfigs;
 import org.apache.kafka.common.config.internals.BrokerSecurityConfigs;
@@ -31,6 +32,7 @@ import org.apache.kafka.common.security.authenticator.TestJaasConfig;
 import org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginModule;
 import org.apache.kafka.common.security.plain.PlainLoginModule;
 import org.apache.kafka.common.security.scram.ScramLoginModule;
+import org.apache.kafka.common.security.ssl.SslFactory;
 import org.apache.kafka.common.utils.LogContext;
 import org.apache.kafka.common.utils.Time;
 import org.ietf.jgss.GSSContext;
@@ -55,6 +57,7 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -84,6 +87,22 @@ public class SaslChannelBuilderTest {
         assertTrue(builder.loginManagers().isEmpty());
         builder.close();
         assertTrue(builder.loginManagers().isEmpty());
+    }
+
+    @Test
+    public void testSaslSslReconfigurationWrapsIllegalStateException() throws Exception {
+        SaslChannelBuilder builder = createChannelBuilder(SecurityProtocol.SASL_SSL, "PLAIN");
+        SslFactory sslFactory = Mockito.mock(SslFactory.class);
+        Field field = SaslChannelBuilder.class.getDeclaredField("sslFactory");
+        field.setAccessible(true);
+        field.set(builder, sslFactory);
+        Mockito.doThrow(new IllegalStateException("test failure"))
+                .when(sslFactory).validateReconfiguration(Mockito.anyMap());
+
+        ConfigException exception = assertThrows(ConfigException.class,
+                () -> builder.validateReconfiguration(Collections.emptyMap()));
+        assertTrue(exception.getMessage().contains("SASL reconfiguration failed"));
+        builder.close();
     }
 
     @Test
