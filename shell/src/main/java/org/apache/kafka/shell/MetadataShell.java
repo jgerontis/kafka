@@ -132,13 +132,7 @@ public final class MetadataShell {
     }
 
     public static void main(String[] args) throws Exception {
-        ArgumentParser parser = ArgumentParsers
-            .newArgumentParser("kafka-metadata-shell")
-            .defaultHelp(true)
-            .description("The Apache Kafka metadata shell");
-        parser.addArgument("--snapshot", "-s")
-            .type(String.class)
-            .help("The snapshot file to read.");
+        ArgumentParser parser = createArgumentParser();
         parser.addArgument("command")
             .nargs("*")
             .help("The command to run.");
@@ -173,7 +167,19 @@ public final class MetadataShell {
             Exit.exit(1);
         }
     }
-
+    static ArgumentParser createArgumentParser() {
+        ArgumentParser parser = ArgumentParsers
+            .newArgumentParser("kafka-metadata-shell")
+            .defaultHelp(true)
+            .description("The Apache Kafka metadata shell");
+        parser.addArgument("--snapshot", "-s")
+            .type(String.class)
+            .help("The snapshot file to read.");
+        parser.addArgument("command")
+            .nargs("*")
+            .help("The command to run.");
+        return parser;
+    }
     void waitUntilCaughtUp() throws ExecutionException, InterruptedException {
         snapshotFileReader.caughtUpFuture().get();
     }
